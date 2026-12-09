@@ -1,11 +1,10 @@
+import { useState, useMemo } from 'react';
 import './Leaderboard.css';
 import PunkHeader from '../components/PunkHeader';
 
 interface AuthorRow {
-  rank: number;
   author: string;
   badge: string;
-  oracleScore: number;
   hitRate: number;
   totalPredictions: number;
   trueCount: number;
@@ -13,29 +12,61 @@ interface AuthorRow {
   falseCount: number;
   hedgePct: number;
   articles: number;
+  verifiability: number;
 }
 
-const leaderboardData: AuthorRow[] = [
-  { rank: 1,  author: 'Gail Collins & Bret Stephens', badge: 'The Oracle',          oracleScore: 68.4, hitRate: 66.8, totalPredictions: 498, trueCount: 131, partialCount: 64, falseCount: 49, hedgePct: 50.0, articles: 44 },
-  { rank: 2,  author: 'Ross Douthat',                 badge: 'Column Veteran',       oracleScore: 66.8, hitRate: 69.0, totalPredictions: 450, trueCount: 143, partialCount: 73, falseCount: 44, hedgePct: 40.0, articles: 71 },
-  { rank: 3,  author: 'Michelle Goldberg',             badge: 'Steady Forecaster',    oracleScore: 64.9, hitRate: 68.4, totalPredictions: 345, trueCount: 126, partialCount: 56, falseCount: 43, hedgePct: 34.5, articles: 77 },
-  { rank: 4,  author: 'Jamelle Bouie',                 badge: 'Wild Card',            oracleScore: 64.6, hitRate: 68.1, totalPredictions: 359, trueCount: 122, partialCount: 42, falseCount: 46, hedgePct: 40.7, articles: 70 },
-  { rank: 5,  author: 'Thomas L. Friedman',            badge: 'Prediction Machine',   oracleScore: 63.4, hitRate: 57.8, totalPredictions: 510, trueCount: 114, partialCount: 77, falseCount: 73, hedgePct: 47.1, articles: 58 },
-  { rank: 6,  author: 'Gail Collins',                  badge: 'Long-Game Player',     oracleScore: 62.4, hitRate: 74.4, totalPredictions: 216, trueCount: 86,  partialCount: 17, falseCount: 24, hedgePct: 40.3, articles: 48 },
-  { rank: 6,  author: 'Jesse Wegman',                  badge: 'Straight Shooter',     oracleScore: 62.4, hitRate: 85.5, totalPredictions: 55,  trueCount: 32,  partialCount: 1,  falseCount: 5,  hedgePct: 30.9, articles: 16 },
-  { rank: 8,  author: 'Nicholas Kristof',              badge: 'Master Hedger',        oracleScore: 60.7, hitRate: 75.8, totalPredictions: 337, trueCount: 83,  partialCount: 28, falseCount: 17, hedgePct: 61.4, articles: 78 },
-  { rank: 9,  author: 'Mara Gay',                      badge: 'Sharpshooter',         oracleScore: 58.1, hitRate: 86.3, totalPredictions: 73,  trueCount: 33,  partialCount: 3,  falseCount: 4,  hedgePct: 45.2, articles: 20 },
-  { rank: 10, author: 'Bret Stephens',                 badge: 'Measured Voice',       oracleScore: 56.2, hitRate: 61.3, totalPredictions: 282, trueCount: 71,  partialCount: 31, falseCount: 39, hedgePct: 47.9, articles: 59 },
-  { rank: 11, author: 'Maureen Dowd',                  badge: 'Puzzle Solver',        oracleScore: 54.6, hitRate: 63.3, totalPredictions: 127, trueCount: 37,  partialCount: 26, falseCount: 16, hedgePct: 36.2, articles: 38 },
-  { rank: 12, author: 'Farah Stockman',                badge: 'Rising Voice',         oracleScore: 53.9, hitRate: 68.0, totalPredictions: 36,  trueCount: 14,  partialCount: 6,  falseCount: 5,  hedgePct: 27.8, articles: 7 },
-  { rank: 12, author: 'Zeynep Tufekci',                badge: 'Balanced Caller',      oracleScore: 53.9, hitRate: 73.0, totalPredictions: 52,  trueCount: 25,  partialCount: 4,  falseCount: 8,  hedgePct: 28.8, articles: 5 },
-  { rank: 14, author: 'David Brooks',                  badge: 'Risk Taker',           oracleScore: 52.8, hitRate: 57.0, totalPredictions: 271, trueCount: 57,  partialCount: 41, falseCount: 38, hedgePct: 49.4, articles: 52 },
-  { rank: 15, author: 'Ezra Klein',                    badge: 'Supreme Confidence',   oracleScore: 52.4, hitRate: 100,  totalPredictions: 7,   trueCount: 2,   partialCount: 0,  falseCount: 0,  hedgePct: 28.6, articles: 1 },
+const rawData: AuthorRow[] = [
+  { author: 'Gail Collins & Bret Stephens', badge: 'The Oracle',          hitRate: 66.8, totalPredictions: 498, trueCount: 131, partialCount: 64, falseCount: 49, hedgePct: 50.0, articles: 44, verifiability: 2.83 },
+  { author: 'Ross Douthat',                 badge: 'Column Veteran',       hitRate: 69.0, totalPredictions: 450, trueCount: 143, partialCount: 73, falseCount: 44, hedgePct: 40.0, articles: 71, verifiability: 2.28 },
+  { author: 'Michelle Goldberg',             badge: 'Steady Forecaster',    hitRate: 68.4, totalPredictions: 345, trueCount: 126, partialCount: 56, falseCount: 43, hedgePct: 34.5, articles: 77, verifiability: 2.69 },
+  { author: 'Jamelle Bouie',                 badge: 'Wild Card',            hitRate: 68.1, totalPredictions: 359, trueCount: 122, partialCount: 42, falseCount: 46, hedgePct: 40.7, articles: 70, verifiability: 2.75 },
+  { author: 'Thomas L. Friedman',            badge: 'Prediction Machine',   hitRate: 57.8, totalPredictions: 510, trueCount: 114, partialCount: 77, falseCount: 73, hedgePct: 47.1, articles: 58, verifiability: 2.31 },
+  { author: 'Gail Collins',                  badge: 'Long-Game Player',     hitRate: 74.4, totalPredictions: 216, trueCount: 86,  partialCount: 17, falseCount: 24, hedgePct: 40.3, articles: 48, verifiability: 2.95 },
+  { author: 'Jesse Wegman',                  badge: 'Straight Shooter',     hitRate: 85.5, totalPredictions: 55,  trueCount: 32,  partialCount: 1,  falseCount: 5,  hedgePct: 30.9, articles: 16, verifiability: 3.35 },
+  { author: 'Nicholas Kristof',              badge: 'Master Hedger',        hitRate: 75.8, totalPredictions: 337, trueCount: 83,  partialCount: 28, falseCount: 17, hedgePct: 61.4, articles: 78, verifiability: 1.98 },
+  { author: 'Mara Gay',                      badge: 'Sharpshooter',         hitRate: 86.3, totalPredictions: 73,  trueCount: 33,  partialCount: 3,  falseCount: 4,  hedgePct: 45.2, articles: 20, verifiability: 2.56 },
+  { author: 'Bret Stephens',                 badge: 'Measured Voice',       hitRate: 61.3, totalPredictions: 282, trueCount: 71,  partialCount: 31, falseCount: 39, hedgePct: 47.9, articles: 59, verifiability: 2.39 },
+  { author: 'Maureen Dowd',                  badge: 'Puzzle Solver',        hitRate: 63.3, totalPredictions: 127, trueCount: 37,  partialCount: 26, falseCount: 16, hedgePct: 36.2, articles: 38, verifiability: 2.83 },
+  { author: 'Farah Stockman',                badge: 'Rising Voice',         hitRate: 68.0, totalPredictions: 36,  trueCount: 14,  partialCount: 6,  falseCount: 5,  hedgePct: 27.8, articles: 7,  verifiability: 2.81 },
+  { author: 'Zeynep Tufekci',                badge: 'Balanced Caller',      hitRate: 73.0, totalPredictions: 52,  trueCount: 25,  partialCount: 4,  falseCount: 8,  hedgePct: 28.8, articles: 5,  verifiability: 2.25 },
+  { author: 'David Brooks',                  badge: 'Risk Taker',           hitRate: 57.0, totalPredictions: 271, trueCount: 57,  partialCount: 41, falseCount: 38, hedgePct: 49.4, articles: 52, verifiability: 2.15 },
+  { author: 'Ezra Klein',                    badge: 'Supreme Confidence',   hitRate: 100,  totalPredictions: 7,   trueCount: 2,   partialCount: 0,  falseCount: 0,  hedgePct: 28.6, articles: 1,  verifiability: 2.29 },
 ];
 
 const totalArticles = 647;
 const totalPredictions = 4228;
 const totalSentences = 32533;
+const maxVolume = Math.max(...rawData.map(r => r.totalPredictions));
+
+type SortKey = 'oracleScore' | 'hitRate' | 'totalPredictions' | 'hedgePct' | 'articles';
+
+const DEFAULT_WEIGHTS = { hitRate: 45, verifiability: 20, volume: 20, hedge: 15 };
+
+function computeOracleScore(
+  row: AuthorRow,
+  weights: typeof DEFAULT_WEIGHTS,
+): number {
+  const fieldAvgHitRate = 0.67;
+  const shrinkN = 12;
+  const resolved = row.trueCount + row.partialCount + row.falseCount;
+  const rawHit = resolved > 0 ? (row.trueCount + 0.5 * row.partialCount) / resolved : fieldAvgHitRate;
+  const shrunkHit = (row.trueCount + 0.5 * row.partialCount + shrinkN * fieldAvgHitRate)
+    / (resolved + shrinkN);
+
+  const total = weights.hitRate + weights.verifiability + weights.volume + weights.hedge;
+  const wHit = weights.hitRate / total;
+  const wVer = weights.verifiability / total;
+  const wVol = weights.volume / total;
+  const wHedge = weights.hedge / total;
+
+  const score = 100 * (
+    wHit * shrunkHit +
+    wVer * (row.verifiability / 5) +
+    wVol * (row.totalPredictions / maxVolume) +
+    wHedge * (1 - row.hedgePct / 100)
+  );
+  return Math.round(score * 10) / 10;
+}
 
 function getRankMedal(rank: number): string {
   if (rank === 1) return '\u{1F947}';
@@ -58,6 +89,61 @@ function getHitRateBar(rate: number): string {
 }
 
 export default function Leaderboard() {
+  const [sortKey, setSortKey] = useState<SortKey>('oracleScore');
+  const [sortAsc, setSortAsc] = useState(false);
+  const [weights, setWeights] = useState(DEFAULT_WEIGHTS);
+  const isCustom = weights.hitRate !== DEFAULT_WEIGHTS.hitRate
+    || weights.verifiability !== DEFAULT_WEIGHTS.verifiability
+    || weights.volume !== DEFAULT_WEIGHTS.volume
+    || weights.hedge !== DEFAULT_WEIGHTS.hedge;
+
+  const scored = useMemo(() =>
+    rawData.map(row => ({
+      ...row,
+      oracleScore: computeOracleScore(row, weights),
+    })),
+    [weights],
+  );
+
+  const sorted = useMemo(() => {
+    const copy = [...scored];
+    copy.sort((a, b) => {
+      const va = a[sortKey];
+      const vb = b[sortKey];
+      return sortAsc ? va - vb : vb - va;
+    });
+    return copy.map((row, i, arr) => {
+      let rank = i + 1;
+      if (i > 0 && arr[i - 1][sortKey] === row[sortKey]) {
+        // find first with same value
+        let j = i - 1;
+        while (j > 0 && arr[j - 1][sortKey] === row[sortKey]) j--;
+        rank = j + 1;
+      }
+      return { ...row, rank };
+    });
+  }, [scored, sortKey, sortAsc]);
+
+  function handleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortAsc(!sortAsc);
+    } else {
+      setSortKey(key);
+      setSortAsc(false);
+    }
+  }
+
+  function arrow(key: SortKey) {
+    if (sortKey !== key) return '';
+    return sortAsc ? ' \u25B2' : ' \u25BC';
+  }
+
+  function handleWeight(key: keyof typeof weights, value: number) {
+    setWeights(prev => ({ ...prev, [key]: value }));
+  }
+
+  const weightTotal = weights.hitRate + weights.verifiability + weights.volume + weights.hedge;
+
   return (
     <div className="about-page-real">
       <PunkHeader />
@@ -91,12 +177,50 @@ export default function Leaderboard() {
         </div>
       </div>
 
-      {/* Scoring explainer */}
-      <div className="lb-score-explainer">
-        <span className="lb-explainer-label nav-font">ORACLE SCORE</span>
-        <span className="lb-explainer-text">
-          45% hit-rate (shrunk toward field avg) + 20% verifiability + 20% volume + 15% hedge penalty
-        </span>
+      {/* Weight sliders */}
+      <div className="lb-weights-panel">
+        <div className="lb-weights-header">
+          <span className="lb-explainer-label nav-font">BUILD YOUR OWN ORACLE SCORE</span>
+          {isCustom && (
+            <button className="lb-reset-btn nav-font" onClick={() => setWeights(DEFAULT_WEIGHTS)}>
+              RESET
+            </button>
+          )}
+        </div>
+        <div className="lb-sliders">
+          <div className="lb-slider-group">
+            <label className="lb-slider-label nav-font">
+              HIT RATE <span className="lb-slider-pct">{Math.round(weights.hitRate / weightTotal * 100)}%</span>
+            </label>
+            <input type="range" min={0} max={100} value={weights.hitRate}
+              onChange={e => handleWeight('hitRate', Number(e.target.value))}
+              className="lb-slider lb-slider-green" />
+          </div>
+          <div className="lb-slider-group">
+            <label className="lb-slider-label nav-font">
+              VERIFIABILITY <span className="lb-slider-pct">{Math.round(weights.verifiability / weightTotal * 100)}%</span>
+            </label>
+            <input type="range" min={0} max={100} value={weights.verifiability}
+              onChange={e => handleWeight('verifiability', Number(e.target.value))}
+              className="lb-slider lb-slider-yellow" />
+          </div>
+          <div className="lb-slider-group">
+            <label className="lb-slider-label nav-font">
+              VOLUME <span className="lb-slider-pct">{Math.round(weights.volume / weightTotal * 100)}%</span>
+            </label>
+            <input type="range" min={0} max={100} value={weights.volume}
+              onChange={e => handleWeight('volume', Number(e.target.value))}
+              className="lb-slider lb-slider-pink" />
+          </div>
+          <div className="lb-slider-group">
+            <label className="lb-slider-label nav-font">
+              HEDGE PENALTY <span className="lb-slider-pct">{Math.round(weights.hedge / weightTotal * 100)}%</span>
+            </label>
+            <input type="range" min={0} max={100} value={weights.hedge}
+              onChange={e => handleWeight('hedge', Number(e.target.value))}
+              className="lb-slider lb-slider-red" />
+          </div>
+        </div>
       </div>
 
       {/* Leaderboard table */}
@@ -106,23 +230,38 @@ export default function Leaderboard() {
             <tr>
               <th className="lb-th lb-th-rank">Rank</th>
               <th className="lb-th lb-th-author">Author</th>
-              <th className="lb-th lb-th-score">Oracle Score</th>
-              <th className="lb-th lb-th-hit">Hit Rate</th>
-              <th className="lb-th lb-th-preds">Predictions</th>
+              <th className={`lb-th lb-th-score lb-th-sortable ${sortKey === 'oracleScore' ? 'lb-th-active' : ''}`}
+                onClick={() => handleSort('oracleScore')}>
+                Oracle Score{arrow('oracleScore')}
+              </th>
+              <th className={`lb-th lb-th-hit lb-th-sortable ${sortKey === 'hitRate' ? 'lb-th-active' : ''}`}
+                onClick={() => handleSort('hitRate')}>
+                Hit Rate{arrow('hitRate')}
+              </th>
+              <th className={`lb-th lb-th-preds lb-th-sortable ${sortKey === 'totalPredictions' ? 'lb-th-active' : ''}`}
+                onClick={() => handleSort('totalPredictions')}>
+                Predictions{arrow('totalPredictions')}
+              </th>
               <th className="lb-th lb-th-breakdown">Outcome Breakdown</th>
-              <th className="lb-th lb-th-hedge">Hedge %</th>
-              <th className="lb-th lb-th-articles">Articles</th>
+              <th className={`lb-th lb-th-hedge lb-th-sortable ${sortKey === 'hedgePct' ? 'lb-th-active' : ''}`}
+                onClick={() => handleSort('hedgePct')}>
+                Hedge %{arrow('hedgePct')}
+              </th>
+              <th className={`lb-th lb-th-articles lb-th-sortable ${sortKey === 'articles' ? 'lb-th-active' : ''}`}
+                onClick={() => handleSort('articles')}>
+                Articles{arrow('articles')}
+              </th>
             </tr>
           </thead>
           <tbody>
-            {leaderboardData.map((row, i) => {
+            {sorted.map((row, i) => {
               const resolved = row.trueCount + row.partialCount + row.falseCount;
               const truePct = resolved > 0 ? (row.trueCount / resolved) * 100 : 0;
               const partialPct = resolved > 0 ? (row.partialCount / resolved) * 100 : 0;
               const falsePct = resolved > 0 ? (row.falseCount / resolved) * 100 : 0;
 
               return (
-                <tr key={i} className={`lb-row ${row.rank <= 3 ? 'lb-row-top3' : ''}`}>
+                <tr key={row.author} className={`lb-row ${row.rank <= 3 ? 'lb-row-top3' : ''}`}>
                   <td className="lb-td lb-td-rank">
                     <span className="lb-rank-medal">{getRankMedal(row.rank)}</span>
                   </td>
