@@ -49,7 +49,6 @@ function computeOracleScore(
   const fieldAvgHitRate = 0.67;
   const shrinkN = 12;
   const resolved = row.trueCount + row.partialCount + row.falseCount;
-  const rawHit = resolved > 0 ? (row.trueCount + 0.5 * row.partialCount) / resolved : fieldAvgHitRate;
   const shrunkHit = (row.trueCount + 0.5 * row.partialCount + shrinkN * fieldAvgHitRate)
     / (resolved + shrinkN);
 
@@ -254,7 +253,7 @@ export default function Leaderboard() {
             </tr>
           </thead>
           <tbody>
-            {sorted.map((row, i) => {
+            {sorted.map((row) => {
               const resolved = row.trueCount + row.partialCount + row.falseCount;
               const truePct = resolved > 0 ? (row.trueCount / resolved) * 100 : 0;
               const partialPct = resolved > 0 ? (row.partialCount / resolved) * 100 : 0;
